@@ -1,0 +1,17 @@
+$kind: http-request
+url: "{{baseUrl}}/users"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "email": "ivan@mail.com",
+      "username": "ivan",
+      "password": "secret123",
+      "fullName": "Ivan Petrenko",
+      "bio": "Hello world",
+      "role": "USER"
+    }
+order: 3000

@@ -1,0 +1,4 @@
+$kind: collection
+description: Lab 1 - Social Network Backend
+variables:
+  baseUrl: http://localhost:3000/api

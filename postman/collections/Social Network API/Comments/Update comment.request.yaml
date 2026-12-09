@@ -1,0 +1,12 @@
+$kind: http-request
+url: "{{baseUrl}}/comments/1"
+method: PUT
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "content": "Edited comment"
+    }
+order: 3000

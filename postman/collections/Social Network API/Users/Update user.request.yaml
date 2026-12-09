@@ -1,0 +1,13 @@
+$kind: http-request
+url: "{{baseUrl}}/users/1"
+method: PUT
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "fullName": "Ivan P.",
+      "bio": "Updated bio"
+    }
+order: 4000

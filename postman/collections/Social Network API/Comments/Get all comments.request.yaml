@@ -1,0 +1,6 @@
+$kind: http-request
+url: "{{baseUrl}}/comments?postId=1"
+method: GET
+queryParams:
+  postId: "1"
+order: 1000

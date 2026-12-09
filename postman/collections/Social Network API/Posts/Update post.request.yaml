@@ -1,0 +1,12 @@
+$kind: http-request
+url: "{{baseUrl}}/posts/1"
+method: PUT
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "content": "Edited post"
+    }
+order: 4000

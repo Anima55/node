@@ -1,0 +1,14 @@
+$kind: http-request
+url: "{{baseUrl}}/posts"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "content": "My first post!",
+      "imageUrl": "https://picsum.photos/600/400",
+      "authorId": 1
+    }
+order: 3000

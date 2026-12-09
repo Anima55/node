@@ -1,0 +1,4 @@
+$kind: http-request
+url: "{{baseUrl}}/likes/1"
+method: DELETE
+order: 3000

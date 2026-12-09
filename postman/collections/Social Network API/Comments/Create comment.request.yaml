@@ -1,0 +1,14 @@
+$kind: http-request
+url: "{{baseUrl}}/comments"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "content": "Nice post!",
+      "authorId": 2,
+      "postId": 1
+    }
+order: 2000
