@@ -22,22 +22,29 @@ exports.getAll = asyncHandler(async (req, res) => {
 });
 
 exports.create = asyncHandler(async (req, res) => {
-  const { followerId, followingId } = req.body;
-  if (Number(followerId) === Number(followingId)) throw new ApiError(400, 'Cannot follow yourself');
-  const [follower, following] = await Promise.all([
-    prisma.user.findUnique({ where: { id: Number(followerId) } }),
-    prisma.user.findUnique({ where: { id: Number(followingId) } }),
-  ]);
-  if (!follower) throw new ApiError(404, 'Follower user not found');
+  const { followingId } = req.body;
+  const followerId = req.user.userId;
+
+  if (followerId === Number(followingId)) {
+    throw new ApiError(400, 'Cannot follow yourself');
+  }
+
+  const following = await prisma.user.findUnique({ where: { id: Number(followingId) } });
   if (!following) throw new ApiError(404, 'Following user not found');
-  const follow = await prisma.follow.create({ data: { followerId: Number(followerId), followingId: Number(followingId) } });
+
+  const follow = await prisma.follow.create({
+    data: { followerId, followingId: Number(followingId) },
+  });
   res.status(201).json({ success: true, data: follow });
 });
 
 exports.remove = asyncHandler(async (req, res) => {
   const id = Number(req.params.id);
-  const existing = await prisma.follow.findUnique({ where: { id } });
-  if (!existing) throw new ApiError(404, 'Follow not found');
+  const follow = await prisma.follow.findUnique({ where: { id } });
+  if (!follow) throw new ApiError(404, 'Follow not found');
+  if (follow.followerId !== req.user.userId && req.user.role !== 'ADMIN') {
+    throw new ApiError(403, 'Ви не можете відписувати інших');
+  }
   await prisma.follow.delete({ where: { id } });
   res.json({ success: true, message: 'Unfollowed' });
 });

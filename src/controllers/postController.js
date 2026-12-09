@@ -4,19 +4,42 @@ const asyncHandler = require('../utils/asyncHandler');
 
 const userSelect = { id: true, username: true, fullName: true, avatarUrl: true };
 
+const SORTABLE = ['createdAt', 'updatedAt'];
+
 exports.getAll = asyncHandler(async (req, res) => {
-  const { page = 1, limit = 10, authorId } = req.query;
-  const skip = (Number(page) - 1) * Number(limit);
-  const where = authorId ? { authorId: Number(authorId) } : {};
+  const {
+    page = 1, limit = 10, authorId, search,
+    sortBy = 'createdAt', order = 'desc',
+  } = req.query;
+
+  const pageNumber = Math.max(Number(page) || 1, 1);
+  const take = Math.min(Math.max(Number(limit) || 10, 1), 100);
+  const skip = (pageNumber - 1) * take;
+
+  const where = {};
+  if (authorId) where.authorId = Number(authorId);
+  if (search) where.content = { contains: search, mode: 'insensitive' };
+
+  const orderField = SORTABLE.includes(sortBy) ? sortBy : 'createdAt';
+  const orderDir = order === 'asc' ? 'asc' : 'desc';
 
   const [posts, total] = await Promise.all([
     prisma.post.findMany({
-      where, skip, take: Number(limit), orderBy: { createdAt: 'desc' },
-      include: { author: { select: userSelect }, _count: { select: { comments: true, likes: true } } },
+      where, skip, take,
+      orderBy: { [orderField]: orderDir },
+      include: {
+        author: { select: userSelect },
+        _count: { select: { comments: true, likes: true } },
+      },
     }),
     prisma.post.count({ where }),
   ]);
-  res.json({ success: true, data: posts, pagination: { page: Number(page), limit: Number(limit), total, pages: Math.ceil(total / limit) } });
+
+  res.json({
+    success: true,
+    data: posts,
+    pagination: { page: pageNumber, limit: take, total, pages: Math.ceil(total / take), hasMore: skip + posts.length < total },
+  });
 });
 
 exports.getById = asyncHandler(async (req, res) => {
@@ -33,11 +56,9 @@ exports.getById = asyncHandler(async (req, res) => {
 });
 
 exports.create = asyncHandler(async (req, res) => {
-  const { content, imageUrl, authorId } = req.body;
-  const author = await prisma.user.findUnique({ where: { id: Number(authorId) } });
-  if (!author) throw new ApiError(404, 'Author not found');
+  const { content, imageUrl } = req.body;
   const post = await prisma.post.create({
-    data: { content, imageUrl, authorId: Number(authorId) },
+    data: { content, imageUrl, authorId: req.user.userId },
     include: { author: { select: userSelect } },
   });
   res.status(201).json({ success: true, data: post });
@@ -47,6 +68,9 @@ exports.update = asyncHandler(async (req, res) => {
   const id = Number(req.params.id);
   const existing = await prisma.post.findUnique({ where: { id } });
   if (!existing) throw new ApiError(404, 'Post not found');
+  if (existing.authorId !== req.user.userId && req.user.role !== 'ADMIN') {
+    throw new ApiError(403, 'Ви не можете редагувати чужий пост');
+  }
   const { content, imageUrl } = req.body;
   const post = await prisma.post.update({ where: { id }, data: { content, imageUrl } });
   res.json({ success: true, data: post });
@@ -56,6 +80,9 @@ exports.remove = asyncHandler(async (req, res) => {
   const id = Number(req.params.id);
   const existing = await prisma.post.findUnique({ where: { id } });
   if (!existing) throw new ApiError(404, 'Post not found');
+  if (existing.authorId !== req.user.userId && req.user.role !== 'ADMIN') {
+    throw new ApiError(403, 'Ви не можете видаляти чужий пост');
+  }
   await prisma.post.delete({ where: { id } });
   res.json({ success: true, message: 'Post deleted' });
 });

@@ -1,7 +1,7 @@
 Звіт з лабораторної роботи 1
 Тема роботи: Розроблення backend архітектури та основного функціоналу
 
-Здобувач освіти: [ПІБ] Група: [Номер групи] GitHub репозиторій: [посилання]
+Здобувач освіти: Анікєєнко Микола Олександрович Група: ІПЗ-42 GitHub репозиторій: [[посилання](https://github.com/Anima55/node)]
 Виконання роботи
 Налаштування проєкту
 
@@ -122,11 +122,27 @@ social-network/
 
 Скріншоти тестування
 
-![alt text](Postman_Z1gPddACwz.png)
-![alt text](Postman_NwuCo5WrQq.png)
-![alt text](Postman_ZWsKUnK9iK.png)
-![alt text](Postman_ZyT1MPeGVb.png)
+![alt text](sslb1/Postman_Z1gPddACwz.png)
+![alt text](sslb1/Postman_NwuCo5WrQq.png)
+![alt text](sslb1/Postman_ZWsKUnK9iK.png)
+![alt text](sslb1/Postman_ZyT1MPeGVb.png)
+
 Висновки
+Проєктування БД. Створено 5 пов'язаних сутностей (User, Post, Comment, Like, Follow) з різними типами зв'язків — 1:N та M:N через проміжні таблиці. Використано enum Role для системи ролей (USER/MODERATOR/ADMIN) та onDelete: Cascade для цілісності даних.
+
+CRUD для всіх сутностей. Реалізовано 22 endpoint-и, що покривають Create / Read (з пагінацією) / Update / Delete для кожної моделі. Для Read передбачено фільтри (?postId=, ?authorId=, ?userId=, ?search=).
+
+Валідація. Усі POST/PUT-запити проходять через express-validator: перевірка email, довжини рядків, типів (isInt), форматів (regex для username), допустимих значень (isIn для ролей). При помилці — 422 з детальним переліком полів.
+
+Обробка помилок. Централізований errorHandler мапить коди Prisma (P2002 → 409, P2025 → 404, P2003 → 400) на відповідні HTTP-статуси. Кастомний клас ApiError для бізнес-помилок (напр., Cannot follow yourself → 400). У production-режимі стек-трейс приховується.
+
+Архітектура. Чіткий поділ на шари (routes → controllers → prisma): роути відповідають лише за маршрутизацію та валідацію, контролери — за бізнес-логіку, Prisma — за доступ до даних. Код відповідає принципам чистого коду, DRY (спільні утиліти asyncHandler, ApiError, validate).
+
+Конфігурація. Усі секрети винесено в .env, є .env.example для quick-start. .gitignore виключає node_modules та .env з репозиторію.
+
+Документація. Створено README.md з інструкцією запуску, детальний звіт lab1-report.md з описом усіх endpoint-ів і прикладами запитів, а також колекцію Postman для швидкого тестування.
+
+Потенціал для подальших лаб. Архітектура готова до розширення: систему ролей закладено в схемі, поля avatarUrl/imageUrl — під майбутнє завантаження файлів; Socket.io можна підключити для real-time повідомлень; JWT-авторизацію — поверх існуючих контролерів.
 
 Самооцінка: 4
 

@@ -2,56 +2,129 @@ const prisma = require('../config/prisma');
 const ApiError = require('../utils/ApiError');
 const asyncHandler = require('../utils/asyncHandler');
 
-const selectSafeUser = {
-  id: true, email: true, username: true, fullName: true,
-  bio: true, avatarUrl: true, role: true, createdAt: true, updatedAt: true,
+const safeUserSelect = {
+  id: true,
+  email: true,
+  username: true,
+  fullName: true,
+  bio: true,
+  avatarUrl: true,
+  role: true,
+  createdAt: true,
+  updatedAt: true,
 };
 
+const SORTABLE_FIELDS = ['createdAt', 'updatedAt', 'username', 'email'];
+
+
 exports.getAll = asyncHandler(async (req, res) => {
-  const { page = 1, limit = 10, search } = req.query;
-  const skip = (Number(page) - 1) * Number(limit);
-  const where = search ? {
-    OR: [
+  const {
+    page = 1,
+    limit = 10,
+    search,
+    role,
+    sortBy = 'createdAt',
+    order = 'desc',
+  } = req.query;
+
+  const pageNumber = Math.max(Number(page) || 1, 1);
+  const take = Math.min(Math.max(Number(limit) || 10, 1), 100);
+  const skip = (pageNumber - 1) * take;
+
+  const where = {};
+
+  if (search) {
+    where.OR = [
       { username: { contains: search, mode: 'insensitive' } },
       { fullName: { contains: search, mode: 'insensitive' } },
-    ],
-  } : {};
+      { email: { contains: search, mode: 'insensitive' } },
+    ];
+  }
+
+  if (role) {
+    where.role = role;
+  }
+
+  const orderField = SORTABLE_FIELDS.includes(sortBy) ? sortBy : 'createdAt';
+  const orderDir = order === 'asc' ? 'asc' : 'desc';
 
   const [users, total] = await Promise.all([
-    prisma.user.findMany({ where, select: selectSafeUser, skip, take: Number(limit), orderBy: { createdAt: 'desc' } }),
+    prisma.user.findMany({
+      where,
+      select: safeUserSelect,
+      skip,
+      take,
+      orderBy: { [orderField]: orderDir },
+    }),
     prisma.user.count({ where }),
   ]);
-  res.json({ success: true, data: users, pagination: { page: Number(page), limit: Number(limit), total, pages: Math.ceil(total / limit) } });
+
+  res.json({
+    success: true,
+    data: users,
+    pagination: {
+      page: pageNumber,
+      limit: take,
+      total,
+      pages: Math.ceil(total / take),
+      hasMore: skip + users.length < total,
+    },
+  });
 });
+
 
 exports.getById = asyncHandler(async (req, res) => {
   const user = await prisma.user.findUnique({
     where: { id: Number(req.params.id) },
-    select: { ...selectSafeUser, _count: { select: { posts: true, followers: true, following: true } } },
+    select: {
+      ...safeUserSelect,
+      _count: { select: { posts: true, followers: true, following: true } },
+    },
   });
   if (!user) throw new ApiError(404, 'User not found');
   res.json({ success: true, data: user });
 });
 
+
 exports.create = asyncHandler(async (req, res) => {
   const { email, username, password, fullName, bio, avatarUrl, role } = req.body;
   const user = await prisma.user.create({
     data: { email, username, password, fullName, bio, avatarUrl, role },
-    select: selectSafeUser,
+    select: safeUserSelect,
   });
   res.status(201).json({ success: true, data: user });
 });
 
+
 exports.update = asyncHandler(async (req, res) => {
   const id = Number(req.params.id);
+
+
+  if (req.user.userId !== id && req.user.role !== 'ADMIN') {
+    throw new ApiError(403, 'Ви не можете редагувати чужий профіль');
+  }
+
   const existing = await prisma.user.findUnique({ where: { id } });
   if (!existing) throw new ApiError(404, 'User not found');
+
   const { email, username, fullName, bio, avatarUrl, role } = req.body;
+
+  const data = { email, username, fullName, bio, avatarUrl };
+
+
+  if (req.user.role === 'ADMIN' && role) {
+    data.role = role;
+  }
+
   const user = await prisma.user.update({
-    where: { id }, data: { email, username, fullName, bio, avatarUrl, role }, select: selectSafeUser,
+    where: { id },
+    data,
+    select: safeUserSelect,
   });
+
   res.json({ success: true, data: user });
 });
+
 
 exports.remove = asyncHandler(async (req, res) => {
   const id = Number(req.params.id);

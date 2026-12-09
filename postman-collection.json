@@ -1,19 +1,195 @@
 {
   "info": {
-    "name": "Social Network API",
-    "description": "Lab 1 - Social Network Backend",
+    "name": "Social Network API v2",
+    "description": "Lab 2 - Auth, Files, Extended Search. Після login токени автоматично зберігаються у змінні колекції.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
-    { "key": "baseUrl", "value": "http://localhost:3000/api" }
+    { "key": "baseUrl", "value": "http://localhost:3000/api" },
+    { "key": "token", "value": "" },
+    { "key": "refreshToken", "value": "" }
   ],
   "item": [
     {
       "name": "Health",
-      "request": {
-        "method": "GET",
-        "url": "http://localhost:3000/health"
-      }
+      "item": [
+        {
+          "name": "Health check",
+          "request": {
+            "method": "GET",
+            "url": "http://localhost:3000/health"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Register",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  const tokens = pm.response.json().tokens;",
+                  "  if (tokens) {",
+                  "    pm.collectionVariables.set('token', tokens.accessToken);",
+                  "    pm.collectionVariables.set('refreshToken', tokens.refreshToken);",
+                  "  }",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"alice@mail.com\",\n  \"username\": \"alice\",\n  \"password\": \"secret123\",\n  \"fullName\": \"Alice Wonderland\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/register"
+          }
+        },
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const tokens = pm.response.json().tokens;",
+                  "  if (tokens) {",
+                  "    pm.collectionVariables.set('token', tokens.accessToken);",
+                  "    pm.collectionVariables.set('refreshToken', tokens.refreshToken);",
+                  "  }",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"alice@mail.com\",\n  \"password\": \"secret123\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "Me (current user)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/auth/me"
+          }
+        },
+        {
+          "name": "Refresh tokens",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const tokens = pm.response.json().tokens;",
+                  "  if (tokens) {",
+                  "    pm.collectionVariables.set('token', tokens.accessToken);",
+                  "    pm.collectionVariables.set('refreshToken', tokens.refreshToken);",
+                  "  }",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/refresh"
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/logout"
+          }
+        },
+        {
+          "name": "Change password",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currentPassword\": \"secret123\",\n  \"newPassword\": \"newsecret456\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/change-password"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Files",
+      "item": [
+        {
+          "name": "Upload file",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "file", "type": "file", "src": "" }
+              ]
+            },
+            "url": "{{baseUrl}}/files/upload"
+          }
+        },
+        {
+          "name": "My files",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/files"
+          }
+        },
+        {
+          "name": "Get file by ID",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/files/1"
+          }
+        },
+        {
+          "name": "Delete file",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/files/1"
+          }
+        }
+      ]
     },
     {
       "name": "Users",
@@ -26,6 +202,13 @@
           }
         },
         {
+          "name": "Search users",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/users?search=alice&role=USER&sortBy=createdAt&order=desc"
+          }
+        },
+        {
           "name": "Get user by ID",
           "request": {
             "method": "GET",
@@ -33,33 +216,25 @@
           }
         },
         {
-          "name": "Create user",
-          "request": {
-            "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"email\": \"ivan@mail.com\",\n  \"username\": \"ivan\",\n  \"password\": \"secret123\",\n  \"fullName\": \"Ivan Petrenko\",\n  \"bio\": \"Hello world\",\n  \"role\": \"USER\"\n}"
-            },
-            "url": "{{baseUrl}}/users"
-          }
-        },
-        {
-          "name": "Update user",
+          "name": "Update user (own profile)",
           "request": {
             "method": "PUT",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"fullName\": \"Ivan P.\",\n  \"bio\": \"Updated bio\"\n}"
+              "raw": "{\n  \"fullName\": \"Alice Updated\",\n  \"bio\": \"Hello from Postman\"\n}"
             },
             "url": "{{baseUrl}}/users/1"
           }
         },
         {
-          "name": "Delete user",
+          "name": "Delete user (ADMIN only)",
           "request": {
             "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
             "url": "{{baseUrl}}/users/1"
           }
         }
@@ -76,6 +251,13 @@
           }
         },
         {
+          "name": "Search posts",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/posts?search=hello&sortBy=createdAt&order=desc"
+          }
+        },
+        {
           "name": "Get post by ID",
           "request": {
             "method": "GET",
@@ -83,33 +265,52 @@
           }
         },
         {
-          "name": "Create post",
+          "name": "Create post (with token)",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"content\": \"My first post!\",\n  \"imageUrl\": \"https://picsum.photos/600/400\",\n  \"authorId\": 1\n}"
+              "raw": "{\n  \"content\": \"Hello from Postman!\",\n  \"imageUrl\": \"https://picsum.photos/600/400\"\n}"
             },
             "url": "{{baseUrl}}/posts"
           }
         },
         {
-          "name": "Update post",
+          "name": "Create post (WITHOUT token) - expect 401",
           "request": {
-            "method": "PUT",
+            "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"content\": \"Edited post\"\n}"
+              "raw": "{\n  \"content\": \"This should fail\"\n}"
+            },
+            "url": "{{baseUrl}}/posts"
+          }
+        },
+        {
+          "name": "Update post (own)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content\": \"Edited content\"\n}"
             },
             "url": "{{baseUrl}}/posts/1"
           }
         },
         {
-          "name": "Delete post",
+          "name": "Delete post (own)",
           "request": {
             "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
             "url": "{{baseUrl}}/posts/1"
           }
         }
@@ -126,22 +327,40 @@
           }
         },
         {
-          "name": "Create comment",
+          "name": "Create comment (with token)",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"content\": \"Nice post!\",\n  \"authorId\": 2,\n  \"postId\": 1\n}"
+              "raw": "{\n  \"content\": \"Nice post!\",\n  \"postId\": 1\n}"
             },
             "url": "{{baseUrl}}/comments"
           }
         },
         {
-          "name": "Update comment",
+          "name": "Create comment (WITHOUT token) - expect 401",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content\": \"Should fail\",\n  \"postId\": 1\n}"
+            },
+            "url": "{{baseUrl}}/comments"
+          }
+        },
+        {
+          "name": "Update comment (own)",
           "request": {
             "method": "PUT",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"content\": \"Edited comment\"\n}"
@@ -150,9 +369,10 @@
           }
         },
         {
-          "name": "Delete comment",
+          "name": "Delete comment (own)",
           "request": {
             "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
             "url": "{{baseUrl}}/comments/1"
           }
         }
@@ -169,13 +389,31 @@
           }
         },
         {
-          "name": "Like post",
+          "name": "Like post (with token)",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"userId\": 2,\n  \"postId\": 1\n}"
+              "raw": "{\n  \"postId\": 1\n}"
+            },
+            "url": "{{baseUrl}}/likes"
+          }
+        },
+        {
+          "name": "Like same post again - expect 409",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"postId\": 1\n}"
             },
             "url": "{{baseUrl}}/likes"
           }
@@ -184,6 +422,7 @@
           "name": "Unlike",
           "request": {
             "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
             "url": "{{baseUrl}}/likes/1"
           }
         }
@@ -200,13 +439,16 @@
           }
         },
         {
-          "name": "Follow user",
+          "name": "Follow user (with token)",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"followerId\": 1,\n  \"followingId\": 2\n}"
+              "raw": "{\n  \"followingId\": 2\n}"
             },
             "url": "{{baseUrl}}/follows"
           }
@@ -215,6 +457,7 @@
           "name": "Unfollow",
           "request": {
             "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
             "url": "{{baseUrl}}/follows/1"
           }
         }
