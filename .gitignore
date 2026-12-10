@@ -1,9 +1,11 @@
-node_modules/
 .env
-dist/
-*.log
 .DS_Store
 postman/
 .postman/
 uploads/
 src/generated/
+node_modules
+dist
+.env.local
+.env.*.local
+*.log
