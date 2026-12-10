@@ -13,6 +13,13 @@ enum Role {
   ADMIN
 }
 
+enum NotificationType {
+  LIKE
+  COMMENT
+  FOLLOW
+  SYSTEM
+}
+
 model User {
   id        Int      @id @default(autoincrement())
   email     String   @unique
@@ -28,10 +35,11 @@ model User {
   posts         Post[]
   comments      Comment[]
   likes         Like[]
-  following     Follow[]       @relation("UserFollowing")
-  followers     Follow[]       @relation("UserFollowers")
+  following     Follow[]        @relation("UserFollowing")
+  followers     Follow[]        @relation("UserFollowers")
   files         File[]
   refreshTokens RefreshToken[]
+  notifications Notification[]
 
   @@map("users")
 }
@@ -48,6 +56,8 @@ model Post {
   comments Comment[]
   likes    Like[]
 
+  @@index([authorId, createdAt])
+  @@index([createdAt])
   @@map("posts")
 }
 
@@ -62,6 +72,8 @@ model Comment {
   author User @relation(fields: [authorId], references: [id], onDelete: Cascade)
   post   Post @relation(fields: [postId], references: [id], onDelete: Cascade)
 
+  @@index([postId, createdAt])
+  @@index([authorId, createdAt])
   @@map("comments")
 }
 
@@ -75,6 +87,7 @@ model Like {
   post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
 
   @@unique([userId, postId])
+  @@index([postId])
   @@map("likes")
 }
 
@@ -88,7 +101,38 @@ model Follow {
   following User @relation("UserFollowers", fields: [followingId], references: [id], onDelete: Cascade)
 
   @@unique([followerId, followingId])
+  @@index([followingId])
   @@map("follows")
+}
+
+model Notification {
+  id        Int              @id @default(autoincrement())
+  userId    Int
+  type      NotificationType
+  priority  Int              @default(0)
+  title     String
+  message   String
+  data      Json?
+  readAt    DateTime?
+  createdAt DateTime         @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt])
+  @@index([userId, createdAt])
+  @@index([userId, priority])
+  @@map("notifications")
+}
+
+model RealtimeEvent {
+  id        Int      @id @default(autoincrement())
+  room      String
+  event     String
+  payload   Json
+  createdAt DateTime @default(now())
+
+  @@index([room, id])
+  @@map("realtime_events")
 }
 
 model File {

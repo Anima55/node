@@ -46,6 +46,7 @@ app.get('/', (req, res) => res.json({
 
 app.use('/api/auth', authRoutes);
 app.use('/api/files', fileRoutes);
+app.use('/api/notifications', require('./routes/notificationRoutes'));
 app.use('/api', routes);
 
 // Multer-помилки

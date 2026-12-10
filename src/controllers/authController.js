@@ -17,7 +17,7 @@ const safeUserSelect = {
 };
 
 async function issueTokens(user) {
-  const accessToken = generateAccessToken(user.id, user.role);
+  const accessToken = generateAccessToken(user.id, user.role, user.username);
   const refreshToken = generateRefreshToken(user.id);
   const { exp } = verifyRefreshToken(refreshToken);
 
