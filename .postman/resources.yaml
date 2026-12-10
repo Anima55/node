@@ -11,4 +11,4 @@ cloudResources:
 
 localResources:
   collections:
-    - ../postman-collection.json
+    - ../Social Network API v2

@@ -29,12 +29,8 @@
     Документація — оновлено README (локальний запуск, деплой, структура, WebSocket API), створено docs/websocket-api.md з усіма подіями, кімнатами, прикладами reconnect.
 
 Скріншоти
-![alt text](sslb2/Postman_cnsKDp44O8.png)
-![alt text](sslb2/Postman_D9Pmmdp596.png)
-![alt text](sslb2/Postman_nol96H4hrm.png)
-![alt text](sslb2/Postman_r7Tx6SFplE.png)
-![alt text](sslb2/Postman_SUNmXCCzwu.png)
-![alt text](sslb2/Postman_VQqeImgtMJ.png)
+![alt text](sslb3/firefox_nSfE315ruk.png)
+![alt text](sslb3/6roSJkyFBP.png)
 Висновки
 Redis-адаптер не активовано (потрібен платний Redis-інстанс, що виходить за межі навчального бюджету). Описано в README як крок для горизонтального масштабування, але не реалізовано технічно.
 
