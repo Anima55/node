@@ -51,11 +51,15 @@ exports.register = asyncHandler(async (req, res) => {
       : 'Користувач з таким username вже існує');
   }
 
-  const user = await prisma.user.create({
+    const user = await prisma.user.create({
     data: {
-      email, username,
+      email, 
+      username,
       password: await hashPassword(password),
-      fullName, bio, avatarUrl,
+      fullName, 
+      bio, 
+      avatarUrl,
+      role: 'USER', 
     },
     select: safeUserSelect,
   });

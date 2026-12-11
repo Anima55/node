@@ -10,7 +10,7 @@ router.get('/', controller.getAll);
 router.get('/:id', [param('id').isInt({ min: 1 })], validate, controller.getById);
 
 
-router.post('/', [
+router.post('/', authenticate, authorize('ADMIN'), [
   body('email').isEmail().normalizeEmail(),
   body('username').isLength({ min: 3, max: 30 }).matches(/^[a-zA-Z0-9_]+$/),
   body('password').isLength({ min: 8 }),

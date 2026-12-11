@@ -73,7 +73,7 @@ export interface RegisterRequest {
 export interface AuthResponse {
   message: string;
   user: User;
-  tokens: AuthTokens;
+  tokens: { accessToken: string; refreshToken: string };
 }
 
 // ===== Common =====
@@ -86,7 +86,7 @@ export interface Pagination {
 }
 
 export interface PaginatedResponse<T> {
-  success: true;
+  success: boolean;
   data: T[];
   pagination: Pagination;
 }
@@ -97,7 +97,8 @@ export interface SingleResponse<T> {
 }
 
 export interface ApiErrorBody {
-  success: false;
-  message: string;
+  success?: false;
+  message?: string;
+  error?: string; // Додаємо це поле для сумісності
   errors?: Array<{ field: string; message: string }>;
 }

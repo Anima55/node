@@ -1,59 +1,45 @@
-import { useState, type FormEvent } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
 import { Link, useNavigate } from 'react-router';
+import toast from 'react-hot-toast';
+import { registerSchema, type RegisterFormData } from '@/schemas/auth.schema';
+import api from '@/services/api';
 import Button from '@/components/common/Button';
 import Input from '@/components/common/Input';
-import Card from '@/components/common/Card';
-import { authService } from '@/services/auth.service';
-import { ROUTES } from '@/constants/routes';
 
 export default function RegisterPage() {
   const navigate = useNavigate();
-  const [form, setForm] = useState({ email: '', username: '', password: '', fullName: '' });
-  const [error, setError] = useState('');
-  const [loading, setLoading] = useState(false);
+  const { register, handleSubmit, setError, formState: { errors, isSubmitting } } = useForm<RegisterFormData>({
+    resolver: zodResolver(registerSchema),
+  });
 
-  const update = (key: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) =>
-    setForm((f) => ({ ...f, [key]: e.target.value }));
-
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault();
-    setError('');
-    setLoading(true);
+  const onSubmit = async (data: RegisterFormData) => {
     try {
-      await authService.register(form);
-      navigate(ROUTES.HOME);
-    } catch (err: any) {
-      setError(err.friendlyMessage ?? 'Помилка реєстрації');
-    } finally {
-      setLoading(false);
+      const { confirmPassword: _confirmPassword, ...payload } = data;
+      await api.post('/auth/register', payload);
+      toast.success('Акаунт створено! Тепер увійдіть.');
+      navigate('/login');
+    } catch (error) {
+        const msg = (error as { friendlyMessage?: string }).friendlyMessage;
+        setError('root', { message: msg ?? 'Помилка реєстрації' });
     }
   };
 
   return (
-    <div className="mx-auto max-w-md py-8">
-      <Card padding="lg">
-        <h1 className="mb-6 text-2xl font-bold">Реєстрація</h1>
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-          <Input label="Email" type="email" name="email" required value={form.email} onChange={update('email')} />
-          <Input label="Username" name="username" required value={form.username} onChange={update('username')} hint="3-30 символів, лише латиниця та _" />
-          <Input label="Повне ім'я" name="fullName" value={form.fullName} onChange={update('fullName')} />
-          <Input label="Пароль" type="password" name="password" required value={form.password} onChange={update('password')} hint="Мінімум 8 символів" />
-          {error && (
-            <div className="rounded-lg bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950 dark:text-red-300">
-              {error}
-            </div>
-          )}
-          <Button type="submit" isLoading={loading} fullWidth>
-            Створити акаунт
-          </Button>
+    <div className="flex min-h-screen items-center justify-center bg-gray-50 dark:bg-gray-950 p-4">
+      <div className="w-full max-w-md rounded-xl bg-white p-8 shadow-lg dark:bg-gray-900">
+        <h2 className="mb-6 text-center text-3xl font-bold">Реєстрація</h2>
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+          <div><label className="mb-1 block text-sm font-medium">Email</label><Input type="email" {...register('email')} />{errors.email && <span className="text-sm text-red-500">{errors.email.message}</span>}</div>
+          <div><label className="mb-1 block text-sm font-medium">Username</label><Input {...register('username')} />{errors.username && <span className="text-sm text-red-500">{errors.username.message}</span>}</div>
+          <div><label className="mb-1 block text-sm font-medium">Повне ім'я</label><Input {...register('fullName')} />{errors.fullName && <span className="text-sm text-red-500">{errors.fullName.message}</span>}</div>
+          <div><label className="mb-1 block text-sm font-medium">Пароль</label><Input type="password" {...register('password')} />{errors.password && <span className="text-sm text-red-500">{errors.password.message}</span>}</div>
+          <div><label className="mb-1 block text-sm font-medium">Підтвердження пароля</label><Input type="password" {...register('confirmPassword')} />{errors.confirmPassword && <span className="text-sm text-red-500">{errors.confirmPassword.message}</span>}</div>
+          {errors.root && <p className="text-sm text-red-500 text-center">{errors.root.message}</p>}
+          <Button type="submit" className="w-full" isLoading={isSubmitting}>Зареєструватися</Button>
         </form>
-        <p className="mt-4 text-center text-sm text-gray-600 dark:text-gray-400">
-          Вже маєте акаунт?{' '}
-          <Link to={ROUTES.LOGIN} className="text-primary-600 hover:underline">
-            Увійти
-          </Link>
-        </p>
-      </Card>
+        <p className="mt-4 text-center text-sm">Вже є акаунт? <Link to="/login" className="text-primary-600 hover:underline">Увійти</Link></p>
+      </div>
     </div>
   );
 }

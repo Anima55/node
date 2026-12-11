@@ -1,71 +1,58 @@
-import { useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { Link, useLocation, useNavigate } from 'react-router';
+import toast from 'react-hot-toast';
+import { loginSchema, type LoginFormData } from '@/schemas/auth.schema';
+import { useAuthStore } from '@/stores/authStore';
+import api from '@/services/api';
+import type { AuthResponse } from '@/types/api.types';
 import Button from '@/components/common/Button';
 import Input from '@/components/common/Input';
-import Card from '@/components/common/Card';
-import { authService } from '@/services/auth.service';
-import { ROUTES } from '@/constants/routes';
 
 export default function LoginPage() {
   const navigate = useNavigate();
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
-  const [loading, setLoading] = useState(false);
+  const location = useLocation();
+  const login = useAuthStore((state) => state.login);
+  const from = (location.state as any)?.from?.pathname ?? '/dashboard';
 
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault();
-    setError('');
-    setLoading(true);
+  const { register, handleSubmit, setError, formState: { errors, isSubmitting } } = useForm<LoginFormData>({
+    resolver: zodResolver(loginSchema),
+  });
+
+  const onSubmit = async (data: LoginFormData) => {
     try {
-      await authService.login({ email, password });
-      navigate(ROUTES.HOME);
-    } catch (err: any) {
-      setError(err.friendlyMessage ?? 'Помилка входу');
-    } finally {
-      setLoading(false);
+      const res = await api.post<AuthResponse>('/auth/login', data);
+      login(res.data.user, res.data.tokens.accessToken);
+      toast.success('Успішний вхід!');
+      navigate(from, { replace: true });
+    } catch (error) {
+        const msg = (error as { friendlyMessage?: string }).friendlyMessage;
+        setError('root', { message: msg ?? 'Помилка входу' });
     }
   };
 
   return (
-    <div className="mx-auto max-w-md py-8">
-      <Card padding="lg">
-        <h1 className="mb-6 text-2xl font-bold">Вхід</h1>
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-          <Input
-            label="Email"
-            type="email"
-            name="email"
-            autoComplete="email"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-          />
-          <Input
-            label="Пароль"
-            type="password"
-            name="password"
-            autoComplete="current-password"
-            required
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-          {error && (
-            <div className="rounded-lg bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950 dark:text-red-300">
-              {error}
-            </div>
-          )}
-          <Button type="submit" isLoading={loading} fullWidth>
-            Увійти
-          </Button>
+    <div className="flex min-h-screen items-center justify-center bg-gray-50 dark:bg-gray-950 p-4">
+      <div className="w-full max-w-md rounded-xl bg-white p-8 shadow-lg dark:bg-gray-900">
+        <h2 className="mb-6 text-center text-3xl font-bold">Вхід</h2>
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+          <div>
+            <label className="mb-1 block text-sm font-medium">Email</label>
+            <Input type="email" {...register('email')} />
+            {errors.email && <span className="text-sm text-red-500">{errors.email.message}</span>}
+          </div>
+          <div>
+            <label className="mb-1 block text-sm font-medium">Пароль</label>
+            <Input type="password" {...register('password')} />
+            {errors.password && <span className="text-sm text-red-500">{errors.password.message}</span>}
+          </div>
+          {errors.root && <p className="text-sm text-red-500 text-center">{errors.root.message}</p>}
+          <Button type="submit" className="w-full" isLoading={isSubmitting}>Увійти</Button>
         </form>
-        <p className="mt-4 text-center text-sm text-gray-600 dark:text-gray-400">
-          Немає акаунту?{' '}
-          <Link to={ROUTES.REGISTER} className="text-primary-600 hover:underline">
-            Зареєструватись
-          </Link>
+        <p className="mt-4 text-center text-sm">
+          Немає акаунту? <Link to="/register" className="text-primary-600 hover:underline">Зареєструватися</Link>
         </p>
-      </Card>
+      </div>
     </div>
   );
 }
