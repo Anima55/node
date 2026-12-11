@@ -3,6 +3,7 @@ import { useTheme } from '@/hooks/useTheme';
 import { useAuthStore } from '@/stores/authStore';
 import Button from '@/components/common/Button';
 import { ROUTES } from '@/constants/routes';
+import NotificationBell from '@/components/NotificationBell'; // Компонент сповіщень
 
 export default function Header() {
   const { theme, toggleTheme } = useTheme();
@@ -21,13 +22,11 @@ export default function Header() {
     <header className="sticky top-0 z-40 border-b border-gray-200 bg-white/80 backdrop-blur-md dark:border-gray-800 dark:bg-gray-950/80">
       <nav className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
         
-        {/* Логотип */}
         <Link to={ROUTES.HOME} className="flex items-center gap-2 text-xl font-bold text-primary-600">
           <span className="text-2xl">🌐</span>
           <span className="hidden sm:inline">Social Network</span>
         </Link>
 
-        {/* Навігація */}
         <div className="flex items-center gap-3 sm:gap-6">
           {user ? (
             <>
@@ -35,12 +34,14 @@ export default function Header() {
                 Панель
               </Link>
               
-              {/* Посилання на управління користувачами бачить ТІЛЬКИ адмін */}
               {isAdmin && (
                 <Link to="/users" className="text-sm font-medium text-gray-600 hover:text-primary-600 dark:text-gray-300">
                   Користувачі
                 </Link>
               )}
+
+              {/* Дзвіночок сповіщень */}
+              <NotificationBell />
               
               <div className="hidden flex-col items-end sm:flex">
                 <span className="text-sm font-medium">{user.fullName || user.username}</span>
@@ -62,7 +63,6 @@ export default function Header() {
             </>
           )}
 
-          {/* Перемикач теми */}
           <Button variant="ghost" size="sm" onClick={toggleTheme} aria-label="Перемкнути тему">
             {theme === 'dark' ? '☀️' : '🌙'}
           </Button>

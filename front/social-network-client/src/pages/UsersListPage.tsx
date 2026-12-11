@@ -5,17 +5,20 @@ import toast from 'react-hot-toast';
 import { usersService } from '@/services/users.service';
 import { useDebounce } from '@/hooks/useDebounce';
 import { useAuthStore } from '@/stores/authStore';
+import { useSocketEvent } from '@/hooks/useSocketEvent'; // Для real-time
 import Button from '@/components/common/Button';
 import Input from '@/components/common/Input';
 import Loading from '@/components/common/Loading';
+import Modal from '@/components/common/Modal'; // Для модалки видалення
 
 export default function UsersListPage() {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
+  const [userToDelete, setUserToDelete] = useState<number | null>(null); // Стейт для модалки
+  
   const debouncedSearch = useDebounce(search);
   const queryClient = useQueryClient();
   
-  // Отримуємо поточного користувача для перевірки прав
   const currentUser = useAuthStore((state) => state.user);
   const isAdmin = currentUser?.role === 'ADMIN';
 
@@ -25,14 +28,19 @@ export default function UsersListPage() {
     placeholderData: keepPreviousData,
   });
 
+  // REAL-TIME: слухаємо подію про зміну користувачів і оновлюємо кеш
+  useSocketEvent('users:changed', () => {
+    queryClient.invalidateQueries({ queryKey: ['users'] });
+  });
+
   const deleteUser = useMutation({
     mutationFn: usersService.remove,
     onSuccess: () => {
       toast.success('Користувача видалено');
       queryClient.invalidateQueries({ queryKey: ['users'] });
+      setUserToDelete(null); // Закриваємо модалку після успіху
     },
     onError: (err) => {
-      // Використовуємо приведення типів, щоб уникнути ESLint any
       const msg = (err as { friendlyMessage?: string }).friendlyMessage;
       toast.error(msg ?? 'Не вдалося видалити');
     },
@@ -43,7 +51,6 @@ export default function UsersListPage() {
       <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <h1 className="text-3xl font-bold">Користувачі</h1>
         
-        {/* Кнопка створення доступна ТІЛЬКИ адміністратору */}
         {isAdmin && (
           <Link to="/users/create">
             <Button>Додати користувача</Button>
@@ -56,7 +63,7 @@ export default function UsersListPage() {
         value={search}
         onChange={(e) => {
           setSearch(e.target.value);
-          setPage(1); // При пошуку скидаємо на 1 сторінку
+          setPage(1);
         }}
         className="mb-4 max-w-md"
       />
@@ -100,25 +107,17 @@ export default function UsersListPage() {
                       </span>
                     </td>
                     <td className="space-x-2 px-6 py-4 text-right">
-                      {/* Кнопка редагування (можна дозволити тільки адміну, або всім, 
-                          якщо бекенд дозволяє редагувати свій профіль) */}
                       {isAdmin && (
                         <Link to={`/users/${user.id}/edit`}>
                           <Button size="sm" variant="secondary">Редагувати</Button>
                         </Link>
                       )}
                       
-                      {/* Кнопка видалення доступна ТІЛЬКИ адміністратору */}
                       {isAdmin && currentUser?.id !== user.id && (
                         <Button
                           size="sm"
                           variant="danger"
-                          disabled={deleteUser.isPending}
-                          onClick={() => {
-                            if (window.confirm(`Видалити користувача ${user.username}?`)) {
-                              deleteUser.mutate(user.id);
-                            }
-                          }}
+                          onClick={() => setUserToDelete(user.id)} // Відкриваємо модалку
                         >
                           Видалити
                         </Button>
@@ -151,6 +150,27 @@ export default function UsersListPage() {
           </div>
         </>
       )}
+
+      {/* МОДАЛЬНЕ ВІКНО ДЛЯ ПІДТВЕРДЖЕННЯ ВИДАЛЕННЯ */}
+      <Modal isOpen={userToDelete !== null} onClose={() => setUserToDelete(null)} title="Видалення користувача">
+        <p className="mb-6 text-gray-600 dark:text-gray-400">
+          Ви впевнені, що хочете видалити цього користувача? Цю дію неможливо скасувати.
+        </p>
+        <div className="flex justify-end gap-3">
+          <Button variant="secondary" onClick={() => setUserToDelete(null)}>
+            Скасувати
+          </Button>
+          <Button 
+            variant="danger" 
+            isLoading={deleteUser.isPending} 
+            onClick={() => {
+              if (userToDelete) deleteUser.mutate(userToDelete);
+            }}
+          >
+            Видалити
+          </Button>
+        </div>
+      </Modal>
     </div>
   );
 }
